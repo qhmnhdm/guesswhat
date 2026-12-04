@@ -21,31 +21,25 @@
       </div>
     </header>
 
-    <!-- ==================== 首頁（模式選擇） ==================== -->
+    <!-- ==================== 首頁 ==================== -->
     <main id="screen-home" class="screen active">
       <section class="hero-card">
-        <div class="hero-badge">✨ 5 分鐘動腦暖場 ✨</div>
-        <h1 class="hero-title">大腦暖身派對</h1>
+        <div class="hero-badge">✨ 腦筋急轉彎 ✨</div>
+        <h1 class="hero-title">地區聚光燈</h1>
         <p class="hero-desc">
           腦筋急轉彎・Emoji 猜成語・趣味猜謎<br />
-          共 <strong>15 題</strong>（前 14 題隨機出題，最後 1 題活動壓軸！）
+          共 <strong>15 題</strong>
         </p>
 
-        <div class="mode-grid">
-          <button class="mode-card mode-host" id="btn-start-host" type="button">
-            <span class="mode-icon">🎤</span>
-            <span class="mode-name">主持人投影模式</span>
-            <span class="mode-sub">適合大螢幕帶動搶答<br />含提示、顯示選項與一鍵揭曉</span>
-            <span class="mode-cta">開始控場 ▶</span>
-          </button>
-
-          <button class="mode-card mode-player" id="btn-start-player" type="button">
-            <span class="mode-icon">📱</span>
-            <span class="mode-name">觀眾手機自玩模式</span>
-            <span class="mode-sub">適合手機各自挑戰<br />四選一即時回饋與計分稱號</span>
-            <span class="mode-cta">開始挑戰 ▶</span>
+        <div class="hero-actions">
+          <button class="btn-hero-start" id="btn-start" type="button">
+            🎤 開始挑戰 ▶
           </button>
         </div>
+
+        <p class="shortcut-tip">
+          鍵盤快捷鍵：<code>空白鍵</code> 揭曉答案／下一題・<code>H</code> 顯示提示・<code>O</code> 顯示選項
+        </p>
 
         <div class="home-footer-controls">
           <button class="pill-btn sound-toggle" id="btn-sound-home" type="button">
@@ -61,15 +55,14 @@
       <div class="quiz-topbar">
         <div class="topbar-left">
           <button class="icon-pill-btn" id="btn-back-home" type="button" title="回到首頁">
-            🏠 首頁
+            🏠 回首頁
           </button>
-          <span class="mode-tag" id="quiz-mode-tag">🎤 主持人模式</span>
+          <span class="progress-pill" id="progress-text">第 1 / 15 題</span>
         </div>
 
         <div class="topbar-right">
-          <span class="score-pill hidden" id="score-pill">🏆 0 分</span>
           <button class="icon-pill-btn jump-btn" id="btn-jump-finale" type="button" title="直接跳到第 15 題壓軸題">
-            ⏭️ 跳到最後一題
+            ⏭️ 直接跳到最後一題
           </button>
           <button class="icon-pill-btn sound-toggle" id="btn-sound-quiz" type="button" title="開關音效">
             🔊
@@ -80,15 +73,14 @@
       <!-- 進度條與倒數計時 -->
       <div class="progress-panel">
         <div class="progress-info">
-          <span class="progress-text" id="progress-text">第 1 / 15 題</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill" style="width: 6.6%"></div>
+          </div>
           <div class="timer-group">
             <span class="timer-badge" id="timer-badge">⏱️ 20 秒</span>
             <button class="mini-btn" id="btn-timer-toggle" type="button">暫停</button>
             <button class="mini-btn" id="btn-timer-reset" type="button">重設</button>
           </div>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progress-fill" style="width: 6.6%"></div>
         </div>
       </div>
 
@@ -105,12 +97,17 @@
           <span id="hint-text"></span>
         </div>
 
-        <!-- 四選一選項區 -->
+        <!-- 四選一選項區（主持人可按「顯示選項」，壓軸題自動顯示） -->
         <div class="options-grid hidden" id="options-grid"></div>
+
+        <!-- 答錯時溫馨提示（可繼續猜） -->
+        <div class="try-again-toast hidden" id="try-again-toast">
+          😄 差一點點，再猜猜看喔！
+        </div>
 
         <!-- 答案與趣味解析區塊 -->
         <div class="answer-box hidden" id="answer-box">
-          <div class="answer-header" id="answer-header">🎉 正確答案</div>
+          <div class="answer-header" id="answer-header">🎉 正確答案揭曉！</div>
           <div class="answer-main" id="answer-main"></div>
           <p class="answer-explanation" id="answer-explanation"></p>
         </div>
@@ -119,8 +116,8 @@
       <!-- 底部互動按鈕區 -->
       <div class="action-bar" id="action-bar">
         <button class="btn btn-hint" id="btn-hint" type="button">💡 顯示提示</button>
-        <button class="btn btn-options hidden" id="btn-show-options" type="button">📋 顯示選項</button>
-        <button class="btn btn-reveal hidden" id="btn-reveal" type="button">🎉 揭曉答案</button>
+        <button class="btn btn-options" id="btn-show-options" type="button">📋 顯示選項</button>
+        <button class="btn btn-reveal" id="btn-reveal" type="button">🎉 揭曉答案</button>
         <button class="btn btn-next hidden" id="btn-next" type="button">下一題 ➡️</button>
       </div>
     </main>
@@ -128,15 +125,17 @@
     <!-- ==================== 結算畫面 ==================== -->
     <main id="screen-result" class="screen">
       <section class="result-card">
-        <div class="result-trophy" id="result-trophy">🏆</div>
-        <div class="result-badge" id="result-badge">歡樂暖身完成！</div>
-        <h2 class="result-title" id="result-title">腦洞大開王</h2>
-        <p class="result-score-line" id="result-score-line"></p>
-        <p class="result-message" id="result-message"></p>
+        <div class="result-trophy">🎊</div>
+        <div class="result-badge">暖場大成功！</div>
+        <h2 class="result-title">內新地區友好總會</h2>
+        <p class="result-score-line">感謝現場每一位大朋友、小朋友熱情參與！</p>
+        <p class="result-message">
+          大家都暖身完畢、腦洞大開了嗎？祝今天「內新地區友好總會」活動圓滿成功、歡樂滿滿！
+        </p>
 
         <div class="result-actions">
           <button class="btn btn-primary" id="btn-replay" type="button">🔄 再玩一次（重新洗牌）</button>
-          <button class="btn btn-secondary" id="btn-result-home" type="button">🏠 回到首頁切換模式</button>
+          <button class="btn btn-secondary" id="btn-result-home" type="button">🏠 回到首頁</button>
         </div>
       </section>
     </main>

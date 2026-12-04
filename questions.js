@@ -75,10 +75,10 @@ const REGULAR_QUESTIONS = [
     id: 8,
     category: "💡 生活冷知識",
     question: "哪一種食物在密封乾燥的環境下，竟然「幾乎永遠不會過期變質」？",
-    options: ["橄欖油", "純蜂蜜", "醬油", "咖啡豆"],
+    options: ["橄欖油", "蜂蜜", "醬油", "咖啡豆"],
     answerIndex: 1,
     hint: "它甜甜的，是昆蟲辛勤工作做出來的天然食物！",
-    explanation: "純蜂蜜含水量極低且呈酸性，考古學家甚至在三千年前的古墓裡找到還能吃的蜂蜜！"
+    explanation: "蜂蜜含水量極低且呈酸性，考古學家甚至在三千年前的古墓裡找到還能吃的蜂蜜！"
   },
   {
     id: 9,
@@ -143,7 +143,7 @@ const REGULAR_QUESTIONS = [
 // 第 15 題：永遠固定在最後一題（壓軸題）
 const FINALE_QUESTION = {
   id: 15,
-  category: "🎉 活動壓軸題",
+  category: "🎉 壓軸題",
   isFinale: true,
   question: "今天的活動名稱是什麼？",
   options: [
@@ -155,5 +155,5 @@ const FINALE_QUESTION = {
   optionLabels: ["1", "2", "3", "4"],
   answerIndex: 2,
   hint: "快抬頭看看最上面的活動大橫幅，答案就在眼前喔！",
-  explanation: "答對啦！就是「內新地區友好總會」🎉 祝大家今天活動開心圓滿！"
+  explanation: "答對啦！就是「內新地區友好總會」🎉 祝大家福運滿滿！"
 };

@@ -1,7 +1,7 @@
 // =====================================================
-// 大腦暖身派對 - 主互動邏輯
-// 支援：雙模式切換、前14題隨機洗牌、第15題固定壓軸、
-//       直接跳到最後一題、倒數計時、內建輕快音效、撒花特效
+// 大腦暖身派對 - 電腦大螢幕投影版互動邏輯
+// 支援：前14題隨機洗牌、第15題固定壓軸、直接跳到最後一題、
+//       倒數計時、內建輕快音效、撒花特效、鍵盤快捷鍵
 // =====================================================
 
 (() => {
@@ -10,13 +10,10 @@
 
   // 狀態管理
   const state = {
-    mode: "host", // "host" | "player"
     soundEnabled: true,
     questions: [],
     currentIndex: 0,
-    score: 0,
-    answeredCount: 0,
-    answeredCurrent: false,
+    revealedCurrent: false,
     timerSeconds: DEFAULT_TIMER_SECONDS,
     timerRunning: false,
     timerId: null
@@ -28,15 +25,12 @@
     screenQuiz: document.getElementById("screen-quiz"),
     screenResult: document.getElementById("screen-result"),
 
-    btnStartHost: document.getElementById("btn-start-host"),
-    btnStartPlayer: document.getElementById("btn-start-player"),
+    btnStart: document.getElementById("btn-start"),
     btnSoundHome: document.getElementById("btn-sound-home"),
     btnSoundQuiz: document.getElementById("btn-sound-quiz"),
     btnBackHome: document.getElementById("btn-back-home"),
     btnJumpFinale: document.getElementById("btn-jump-finale"),
 
-    quizModeTag: document.getElementById("quiz-mode-tag"),
-    scorePill: document.getElementById("score-pill"),
     progressText: document.getElementById("progress-text"),
     progressFill: document.getElementById("progress-fill"),
 
@@ -51,6 +45,7 @@
     hintBox: document.getElementById("hint-box"),
     hintText: document.getElementById("hint-text"),
     optionsGrid: document.getElementById("options-grid"),
+    tryAgainToast: document.getElementById("try-again-toast"),
 
     answerBox: document.getElementById("answer-box"),
     answerHeader: document.getElementById("answer-header"),
@@ -62,11 +57,6 @@
     btnReveal: document.getElementById("btn-reveal"),
     btnNext: document.getElementById("btn-next"),
 
-    resultTrophy: document.getElementById("result-trophy"),
-    resultBadge: document.getElementById("result-badge"),
-    resultTitle: document.getElementById("result-title"),
-    resultScoreLine: document.getElementById("result-score-line"),
-    resultMessage: document.getElementById("result-message"),
     btnReplay: document.getElementById("btn-replay"),
     btnResultHome: document.getElementById("btn-result-home"),
 
@@ -121,15 +111,6 @@
       playTone(392, 0.16, "sawtooth", 0.1, 0);
       playTone(330, 0.25, "sawtooth", 0.1, 0.16);
     },
-    correct() {
-      playTone(523.25, 0.12, "triangle", 0.15, 0);
-      playTone(659.25, 0.12, "triangle", 0.15, 0.1);
-      playTone(783.99, 0.24, "triangle", 0.17, 0.2);
-    },
-    wrong() {
-      playTone(280, 0.16, "sawtooth", 0.09, 0);
-      playTone(220, 0.24, "sawtooth", 0.09, 0.14);
-    },
     reveal() {
       playTone(587.33, 0.1, "triangle", 0.14, 0);
       playTone(880, 0.24, "triangle", 0.16, 0.09);
@@ -158,10 +139,10 @@
         this.particles.push({
           x: Math.random() * w,
           y: -20 - Math.random() * 140,
-          w: 8 + Math.random() * 7,
-          h: 10 + Math.random() * 8,
-          vx: (Math.random() - 0.5) * 5,
-          vy: 3 + Math.random() * 4.5,
+          w: 9 + Math.random() * 8,
+          h: 11 + Math.random() * 8,
+          vx: (Math.random() - 0.5) * 5.5,
+          vy: 3.2 + Math.random() * 4.5,
           angle: Math.random() * Math.PI * 2,
           spin: (Math.random() - 0.5) * 0.2,
           color: this.colors[Math.floor(Math.random() * this.colors.length)],
@@ -287,19 +268,11 @@
   }
 
   // ==================== 遊戲流程 ====================
-  function startGame(mode) {
+  function startGame() {
     SFX.click();
-    state.mode = mode;
     // 前 14 題隨機洗牌，第 15 題永遠固定在最後
     state.questions = [...shuffleArray(REGULAR_QUESTIONS), FINALE_QUESTION];
     state.currentIndex = 0;
-    state.score = 0;
-    state.answeredCount = 0;
-
-    el.quizModeTag.textContent =
-      mode === "host" ? "🎤 主持人投影模式" : "📱 觀眾手機自玩模式";
-    el.scorePill.classList.toggle("hidden", mode !== "player");
-    el.scorePill.textContent = "🏆 0 分";
 
     showScreen(el.screenQuiz);
     renderQuestion();
@@ -311,7 +284,7 @@
     const isLast = state.currentIndex === total - 1;
     const labels = q.optionLabels || DEFAULT_LABELS;
 
-    state.answeredCurrent = false;
+    state.revealedCurrent = false;
 
     // 進度列與跳轉按鈕
     el.progressText.textContent = `第 ${state.currentIndex + 1} / ${total} 題`;
@@ -334,112 +307,69 @@
     // 重設提示與答案區
     el.hintText.textContent = q.hint;
     el.hintBox.classList.add("hidden");
+    el.tryAgainToast.classList.add("hidden");
     el.answerBox.classList.add("hidden");
-    el.answerBox.classList.remove("wrong-feedback");
 
-    // 建立選項按鈕
+    // 建立選項按鈕（壓軸題自動顯示 1~4 選項，其餘題目可按「顯示選項」展開）
     el.optionsGrid.innerHTML = "";
     q.options.forEach((optText, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "option-btn";
       btn.innerHTML = `<span class="option-letter">${labels[idx]}</span><span>${optText}</span>`;
-
-      if (state.mode === "player") {
-        btn.addEventListener("click", () => handlePlayerSelect(idx));
-      } else {
-        // 主持人模式點擊選項可直接當作揭曉參考，也可僅供觀看
-        btn.addEventListener("click", () => {
-          if (!state.answeredCurrent) revealHostAnswer();
-        });
-      }
+      btn.addEventListener("click", () => handleOptionClick(idx, btn));
       el.optionsGrid.appendChild(btn);
     });
 
-    // 依模式顯示控制項
-    if (state.mode === "host") {
-      // 壓軸題自動顯示 1~4 選項，其餘題目可由主持人決定要不要按「顯示選項」
-      const autoShowOptions = Boolean(q.isFinale);
-      el.optionsGrid.classList.toggle("hidden", !autoShowOptions);
-      el.btnShowOptions.classList.toggle("hidden", autoShowOptions);
-      el.btnHint.classList.remove("hidden");
-      el.btnReveal.classList.remove("hidden");
-      el.btnNext.classList.add("hidden");
-    } else {
-      el.optionsGrid.classList.remove("hidden");
-      el.btnShowOptions.classList.add("hidden");
-      el.btnHint.classList.remove("hidden");
-      el.btnReveal.classList.add("hidden");
-      el.btnNext.classList.add("hidden");
-    }
+    const autoShowOptions = Boolean(q.isFinale);
+    el.optionsGrid.classList.toggle("hidden", !autoShowOptions);
+    el.btnShowOptions.classList.toggle("hidden", autoShowOptions);
 
-    el.btnNext.textContent = isLast ? "🏆 查看結算" : "下一題 ➡️";
+    el.btnHint.classList.remove("hidden");
+    el.btnReveal.classList.remove("hidden");
+    el.btnNext.classList.add("hidden");
+    el.btnNext.textContent = isLast ? "🏆 進入歡樂結尾" : "下一題 ➡️";
 
     // 重設並啟動計時器
     resetTimer(true);
   }
 
-  function handlePlayerSelect(selectedIndex) {
-    if (state.answeredCurrent) return;
-    state.answeredCurrent = true;
-    state.answeredCount += 1;
+  function handleOptionClick(selectedIndex, clickedBtn) {
+    if (state.revealedCurrent || clickedBtn.disabled) return;
+    const q = state.questions[state.currentIndex];
+
+    if (selectedIndex === q.answerIndex) {
+      revealAnswer("🎉 答對了！太厲害啦！");
+    } else {
+      // 方案 A：答錯變紅並提示再猜猜看，不播放答錯音效，可繼續選其他選項
+      clickedBtn.classList.add("wrong");
+      clickedBtn.disabled = true;
+      el.tryAgainToast.classList.remove("hidden");
+      el.tryAgainToast.style.animation = "none";
+      void el.tryAgainToast.offsetWidth;
+      el.tryAgainToast.style.animation = "";
+    }
+  }
+
+  function revealAnswer(customHeader = "🎉 正確答案揭曉！") {
+    if (state.revealedCurrent) return;
+    state.revealedCurrent = true;
     stopTimer();
+    el.tryAgainToast.classList.add("hidden");
 
     const q = state.questions[state.currentIndex];
     const labels = q.optionLabels || DEFAULT_LABELS;
-    const isCorrect = selectedIndex === q.answerIndex;
-    const buttons = el.optionsGrid.querySelectorAll(".option-btn");
 
-    buttons.forEach((btn, idx) => {
-      btn.disabled = true;
-      if (idx === q.answerIndex) {
-        btn.classList.add("correct");
-      } else if (idx === selectedIndex && !isCorrect) {
-        btn.classList.add("wrong");
-      }
-    });
+    // 直接將選項與提示欄位切換成答案卡片，免去往下滾動
+    el.optionsGrid.classList.add("hidden");
+    el.hintBox.classList.add("hidden");
 
-    if (isCorrect) {
-      state.score += 1;
-      el.scorePill.textContent = `🏆 ${state.score} 分`;
-      el.answerHeader.textContent = "🎉 答對了！太厲害啦！";
-      el.answerBox.classList.remove("wrong-feedback");
-      SFX.correct();
-      confetti.burst(q.isFinale ? 130 : 45);
-    } else {
-      el.answerHeader.textContent = "😄 差一點點！正確答案是：";
-      el.answerBox.classList.add("wrong-feedback");
-      SFX.wrong();
-    }
-
+    el.answerHeader.textContent = customHeader;
     el.answerMain.textContent = `${labels[q.answerIndex]}. ${q.options[q.answerIndex]}`;
     el.answerExplanation.textContent = q.explanation;
     el.answerBox.classList.remove("hidden");
 
     el.btnHint.classList.add("hidden");
-    el.btnNext.classList.remove("hidden");
-  }
-
-  function revealHostAnswer() {
-    if (state.answeredCurrent) return;
-    state.answeredCurrent = true;
-    stopTimer();
-
-    const q = state.questions[state.currentIndex];
-    const labels = q.optionLabels || DEFAULT_LABELS;
-
-    // 若選項區有顯示，把正確選項標綠
-    const buttons = el.optionsGrid.querySelectorAll(".option-btn");
-    buttons.forEach((btn, idx) => {
-      btn.disabled = true;
-      if (idx === q.answerIndex) btn.classList.add("correct");
-    });
-
-    el.answerHeader.textContent = "🎉 正確答案揭曉！";
-    el.answerMain.textContent = `${labels[q.answerIndex]}. ${q.options[q.answerIndex]}`;
-    el.answerExplanation.textContent = q.explanation;
-    el.answerBox.classList.remove("hidden");
-
     el.btnReveal.classList.add("hidden");
     el.btnShowOptions.classList.add("hidden");
     el.btnNext.classList.remove("hidden");
@@ -449,7 +379,7 @@
       confetti.burst(150);
     } else {
       SFX.reveal();
-      confetti.burst(55);
+      confetti.burst(60);
     }
   }
 
@@ -474,39 +404,10 @@
     showScreen(el.screenResult);
     SFX.fanfare();
     confetti.burst(160);
-
-    if (state.mode === "host") {
-      el.resultTrophy.textContent = "🎊";
-      el.resultBadge.textContent = "暖場大成功！";
-      el.resultTitle.textContent = "內新地區友好總會";
-      el.resultScoreLine.textContent = "感謝現場每一位大朋友、小朋友熱情參與！";
-      el.resultMessage.textContent =
-        "大家都暖身完畢、腦洞大開了嗎？祝今天「內新地區友好總會」活動圓滿成功、歡樂滿滿！";
-    } else {
-      const base = Math.max(state.answeredCount, 1);
-      const rate = state.score / base;
-      let title = "😊 歡樂暖身王";
-      let trophy = "🎉";
-      if (rate >= 0.85) {
-        title = "🌟 超級腦洞大開王";
-        trophy = "🏆";
-      } else if (rate >= 0.6) {
-        title = "🔥 機智氣氛擔當";
-        trophy = "🥇";
-      }
-
-      el.resultTrophy.textContent = trophy;
-      el.resultBadge.textContent = "挑戰完成！";
-      el.resultTitle.textContent = title;
-      el.resultScoreLine.textContent = `本次作答 ${state.answeredCount} 題，答對 ${state.score} 題！`;
-      el.resultMessage.textContent =
-        "感謝參與「內新地區友好總會」大腦暖身派對！可以再玩一次挑戰不同題目順序喔！";
-    }
   }
 
   // ==================== 事件綁定 ====================
-  el.btnStartHost.addEventListener("click", () => startGame("host"));
-  el.btnStartPlayer.addEventListener("click", () => startGame("player"));
+  el.btnStart.addEventListener("click", startGame);
 
   el.btnSoundHome.addEventListener("click", toggleSound);
   el.btnSoundQuiz.addEventListener("click", toggleSound);
@@ -545,24 +446,23 @@
     el.btnShowOptions.classList.add("hidden");
   });
 
-  el.btnReveal.addEventListener("click", revealHostAnswer);
+  el.btnReveal.addEventListener("click", () => revealAnswer());
   el.btnNext.addEventListener("click", goNextQuestion);
 
-  el.btnReplay.addEventListener("click", () => startGame(state.mode));
+  el.btnReplay.addEventListener("click", startGame);
   el.btnResultHome.addEventListener("click", () => {
     SFX.click();
     showScreen(el.screenHome);
   });
 
-  // 主持人鍵盤快捷鍵（空白鍵：揭曉/下一題，H：提示）
+  // 大螢幕鍵盤快捷鍵（空白鍵：揭曉/下一題，H：提示，O：顯示選項）
   document.addEventListener("keydown", (e) => {
     if (!el.screenQuiz.classList.contains("active")) return;
-    if (state.mode !== "host") return;
 
     if (e.code === "Space") {
       e.preventDefault();
-      if (!state.answeredCurrent) {
-        revealHostAnswer();
+      if (!state.revealedCurrent) {
+        revealAnswer();
       } else {
         goNextQuestion();
       }
@@ -570,7 +470,11 @@
       if (!el.btnHint.classList.contains("hidden")) {
         el.btnHint.click();
       }
-    } else if (e.code === "ArrowRight" && state.answeredCurrent) {
+    } else if (e.key === "o" || e.key === "O") {
+      if (!el.btnShowOptions.classList.contains("hidden")) {
+        el.btnShowOptions.click();
+      }
+    } else if (e.code === "ArrowRight" && state.revealedCurrent) {
       goNextQuestion();
     }
   });
