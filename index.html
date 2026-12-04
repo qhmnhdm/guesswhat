@@ -10,6 +10,9 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- 背景音樂（循環播放） -->
+  <audio id="bgm-audio" src="happysong.m4a" loop preload="auto"></audio>
+
   <!-- 慶祝撒花畫布 -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -42,6 +45,9 @@
         </p>
 
         <div class="home-footer-controls">
+          <button class="pill-btn" id="btn-bgm-home" type="button">
+            🎵 背景音樂：開
+          </button>
           <button class="pill-btn sound-toggle" id="btn-sound-home" type="button">
             🔊 音效：開
           </button>
@@ -64,23 +70,19 @@
           <button class="icon-pill-btn jump-btn" id="btn-jump-finale" type="button" title="直接跳到第 15 題壓軸題">
             ⏭️ 直接跳到最後一題
           </button>
+          <button class="icon-pill-btn" id="btn-bgm-quiz" type="button" title="開關背景音樂">
+            🎵
+          </button>
           <button class="icon-pill-btn sound-toggle" id="btn-sound-quiz" type="button" title="開關音效">
             🔊
           </button>
         </div>
       </div>
 
-      <!-- 進度條與倒數計時 -->
+      <!-- 進度條 -->
       <div class="progress-panel">
-        <div class="progress-info">
-          <div class="progress-track">
-            <div class="progress-fill" id="progress-fill" style="width: 6.6%"></div>
-          </div>
-          <div class="timer-group">
-            <span class="timer-badge" id="timer-badge">⏱️ 20 秒</span>
-            <button class="mini-btn" id="btn-timer-toggle" type="button">暫停</button>
-            <button class="mini-btn" id="btn-timer-reset" type="button">重設</button>
-          </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progress-fill" style="width: 6.6%"></div>
         </div>
       </div>
 
@@ -130,7 +132,7 @@
         <h2 class="result-title">內新地區友好總會</h2>
         <p class="result-score-line">感謝現場每一位大朋友、小朋友熱情參與！</p>
         <p class="result-message">
-          大家都暖身完畢、腦洞大開了嗎？祝今天「內新地區友好總會」活動圓滿成功、歡樂滿滿！
+          大家都醒過來、腦洞大開了嗎？祝今天「內新地區友好總會」活動圓滿成功、歡樂滿滿！
         </p>
 
         <div class="result-actions">

@@ -187,6 +187,8 @@ body {
 .home-footer-controls {
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .pill-btn {
@@ -275,14 +277,8 @@ body {
   box-shadow: 0 4px 14px rgba(34, 66, 98, 0.06);
 }
 
-.progress-info {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
 .progress-track {
-  flex: 1;
+  width: 100%;
   height: 12px;
   background: #e4eef6;
   border-radius: 999px;
@@ -294,52 +290,6 @@ body {
   background: linear-gradient(90deg, var(--sky-blue), var(--grass-green), var(--sunny-yellow));
   border-radius: 999px;
   transition: width 0.35s ease;
-}
-
-.timer-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.timer-badge {
-  font-weight: 900;
-  font-size: 1.1rem;
-  color: var(--text-main);
-  background: #f0f6fb;
-  padding: 5px 14px;
-  border-radius: 999px;
-  min-width: 108px;
-  text-align: center;
-}
-
-.timer-badge.urgent {
-  background: #ffe3e8;
-  color: var(--coral-dark);
-  animation: pulseUrgent 0.6s infinite alternate;
-}
-
-@keyframes pulseUrgent {
-  from { transform: scale(1); }
-  to { transform: scale(1.07); }
-}
-
-.mini-btn {
-  border: 1.5px solid #cfdce8;
-  background: #ffffff;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.92rem;
-  font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.mini-btn:hover {
-  background: #f2f7fc;
-  color: var(--text-main);
 }
 
 /* ==================== 題目主卡片（大螢幕高對比） ==================== */

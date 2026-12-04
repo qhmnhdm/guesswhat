@@ -5,18 +5,15 @@
 // =====================================================
 
 (() => {
-  const DEFAULT_TIMER_SECONDS = 20;
   const DEFAULT_LABELS = ["A", "B", "C", "D"];
 
   // 狀態管理
   const state = {
     soundEnabled: true,
+    bgmEnabled: true,
     questions: [],
     currentIndex: 0,
-    revealedCurrent: false,
-    timerSeconds: DEFAULT_TIMER_SECONDS,
-    timerRunning: false,
-    timerId: null
+    revealedCurrent: false
   };
 
   // DOM 元素
@@ -26,6 +23,9 @@
     screenResult: document.getElementById("screen-result"),
 
     btnStart: document.getElementById("btn-start"),
+    bgmAudio: document.getElementById("bgm-audio"),
+    btnBgmHome: document.getElementById("btn-bgm-home"),
+    btnBgmQuiz: document.getElementById("btn-bgm-quiz"),
     btnSoundHome: document.getElementById("btn-sound-home"),
     btnSoundQuiz: document.getElementById("btn-sound-quiz"),
     btnBackHome: document.getElementById("btn-back-home"),
@@ -33,10 +33,6 @@
 
     progressText: document.getElementById("progress-text"),
     progressFill: document.getElementById("progress-fill"),
-
-    timerBadge: document.getElementById("timer-badge"),
-    btnTimerToggle: document.getElementById("btn-timer-toggle"),
-    btnTimerReset: document.getElementById("btn-timer-reset"),
 
     questionCard: document.getElementById("question-card"),
     categoryBadge: document.getElementById("category-badge"),
@@ -103,13 +99,6 @@
   const SFX = {
     click() {
       playTone(540, 0.08, "triangle", 0.12);
-    },
-    tick() {
-      playTone(880, 0.06, "sine", 0.08);
-    },
-    timeUp() {
-      playTone(392, 0.16, "sawtooth", 0.1, 0);
-      playTone(330, 0.25, "sawtooth", 0.1, 0.16);
     },
     reveal() {
       playTone(587.33, 0.1, "triangle", 0.14, 0);
@@ -217,55 +206,57 @@
     if (state.soundEnabled) SFX.click();
   }
 
-  // ==================== 計時器控制 ====================
-  function stopTimer() {
-    if (state.timerId) {
-      clearInterval(state.timerId);
-      state.timerId = null;
-    }
-    state.timerRunning = false;
-    el.btnTimerToggle.textContent = "開始";
+  // ==================== 背景音樂控制（happysong.m4a） ====================
+  el.bgmAudio.volume = 0.35;
+
+  function updateBgmUI() {
+    const isPlaying = state.bgmEnabled && !el.bgmAudio.paused;
+    el.btnBgmHome.textContent = state.bgmEnabled
+      ? isPlaying
+        ? "🎵 背景音樂：播放中"
+        : "🎵 背景音樂：點擊開啟"
+      : "🔇 背景音樂：關";
+    el.btnBgmQuiz.textContent = state.bgmEnabled ? "🎵" : "🎵✕";
   }
 
-  function renderTimer() {
-    el.timerBadge.textContent = `⏱️ ${state.timerSeconds} 秒`;
-    if (state.timerSeconds <= 5 && state.timerSeconds > 0 && state.timerRunning) {
-      el.timerBadge.classList.add("urgent");
+  function tryPlayBgm() {
+    if (!state.bgmEnabled) return;
+    const playPromise = el.bgmAudio.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise
+        .then(() => {
+          updateBgmUI();
+        })
+        .catch(() => {
+          // 瀏覽器阻擋自動播放時，等待使用者第一次點擊或按鍵即自動開始播放
+          updateBgmUI();
+        });
+    }
+  }
+
+  function toggleBgm() {
+    state.bgmEnabled = !state.bgmEnabled;
+    if (state.bgmEnabled) {
+      tryPlayBgm();
     } else {
-      el.timerBadge.classList.remove("urgent");
+      el.bgmAudio.pause();
     }
+    updateBgmUI();
   }
 
-  function startTimer() {
-    stopTimer();
-    if (state.timerSeconds <= 0) {
-      state.timerSeconds = DEFAULT_TIMER_SECONDS;
+  function unlockBgmOnFirstInteraction(e) {
+    if (e.target && e.target.closest && e.target.closest("#btn-bgm-home, #btn-bgm-quiz")) {
+      return;
     }
-    state.timerRunning = true;
-    el.btnTimerToggle.textContent = "暫停";
-    renderTimer();
-
-    state.timerId = setInterval(() => {
-      state.timerSeconds -= 1;
-      renderTimer();
-      if (state.timerSeconds <= 5 && state.timerSeconds > 0) {
-        SFX.tick();
-      }
-      if (state.timerSeconds <= 0) {
-        stopTimer();
-        el.timerBadge.textContent = "⏰ 時間到！";
-        el.timerBadge.classList.add("urgent");
-        SFX.timeUp();
-      }
-    }, 1000);
+    if (state.bgmEnabled && el.bgmAudio.paused) {
+      tryPlayBgm();
+    }
+    window.removeEventListener("pointerdown", unlockBgmOnFirstInteraction);
+    window.removeEventListener("keydown", unlockBgmOnFirstInteraction);
   }
 
-  function resetTimer(autoStart = true) {
-    stopTimer();
-    state.timerSeconds = DEFAULT_TIMER_SECONDS;
-    renderTimer();
-    if (autoStart) startTimer();
-  }
+  window.addEventListener("pointerdown", unlockBgmOnFirstInteraction);
+  window.addEventListener("keydown", unlockBgmOnFirstInteraction);
 
   // ==================== 遊戲流程 ====================
   function startGame() {
@@ -329,9 +320,6 @@
     el.btnReveal.classList.remove("hidden");
     el.btnNext.classList.add("hidden");
     el.btnNext.textContent = isLast ? "🏆 進入歡樂結尾" : "下一題 ➡️";
-
-    // 重設並啟動計時器
-    resetTimer(true);
   }
 
   function handleOptionClick(selectedIndex, clickedBtn) {
@@ -354,7 +342,6 @@
   function revealAnswer(customHeader = "🎉 正確答案揭曉！") {
     if (state.revealedCurrent) return;
     state.revealedCurrent = true;
-    stopTimer();
     el.tryAgainToast.classList.add("hidden");
 
     const q = state.questions[state.currentIndex];
@@ -400,7 +387,6 @@
   }
 
   function showResult() {
-    stopTimer();
     showScreen(el.screenResult);
     SFX.fanfare();
     confetti.burst(160);
@@ -409,30 +395,33 @@
   // ==================== 事件綁定 ====================
   el.btnStart.addEventListener("click", startGame);
 
+  el.btnBgmHome.addEventListener("click", (e) => {
+    e.stopPropagation();
+    // 若是因為瀏覽器尚未解鎖自動播放，第一次點擊直接開始播放而不是關掉
+    if (state.bgmEnabled && el.bgmAudio.paused) {
+      tryPlayBgm();
+    } else {
+      toggleBgm();
+    }
+  });
+  el.btnBgmQuiz.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (state.bgmEnabled && el.bgmAudio.paused) {
+      tryPlayBgm();
+    } else {
+      toggleBgm();
+    }
+  });
+
   el.btnSoundHome.addEventListener("click", toggleSound);
   el.btnSoundQuiz.addEventListener("click", toggleSound);
 
   el.btnBackHome.addEventListener("click", () => {
     SFX.click();
-    stopTimer();
     showScreen(el.screenHome);
   });
 
   el.btnJumpFinale.addEventListener("click", jumpToFinale);
-
-  el.btnTimerToggle.addEventListener("click", () => {
-    SFX.click();
-    if (state.timerRunning) {
-      stopTimer();
-    } else {
-      startTimer();
-    }
-  });
-
-  el.btnTimerReset.addEventListener("click", () => {
-    SFX.click();
-    resetTimer(true);
-  });
 
   el.btnHint.addEventListener("click", () => {
     SFX.click();
@@ -480,4 +469,6 @@
   });
 
   updateSoundUI();
+  updateBgmUI();
+  tryPlayBgm();
 })();
