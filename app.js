@@ -208,6 +208,13 @@
 
   // ==================== 背景音樂控制（happysong.m4a） ====================
   el.bgmAudio.volume = 0.35;
+  el.bgmAudio.loop = true;
+  el.bgmAudio.addEventListener("ended", () => {
+    if (state.bgmEnabled) {
+      el.bgmAudio.currentTime = 0;
+      tryPlayBgm();
+    }
+  });
 
   function updateBgmUI() {
     const isPlaying = state.bgmEnabled && !el.bgmAudio.paused;
